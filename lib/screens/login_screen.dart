@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import 'register_screen.dart';
+import 'dashboard_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -18,10 +19,12 @@ class _LoginScreenState extends State<LoginScreen> {
   final Color primaryColor = const Color(0xFF3157C8);
   final Color backgroundColor = const Color(0xFFF5F6FF);
 
+  // Fungsi login
   void login() {
     String email = emailController.text.trim();
     String password = passwordController.text;
 
+    // Validasi input
     if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Email dan password harus diisi!')),
@@ -29,10 +32,12 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
+    // Cek email dan password
     if (AuthService.login(email, password)) {
-      ScaffoldMessenger.of(
+      Navigator.pushReplacement(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Login berhasil!')));
+        MaterialPageRoute(builder: (context) => const DashboardScreen()),
+      );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Email atau password salah!')),
@@ -63,6 +68,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     children: [
                       Icon(Icons.school, size: 75, color: primaryColor),
+
                       const SizedBox(height: 12),
 
                       Text(
@@ -190,7 +196,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 const SizedBox(height: 26),
 
-                // Teks daftar biasa, bukan button
+                // Link daftar
                 Center(
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
