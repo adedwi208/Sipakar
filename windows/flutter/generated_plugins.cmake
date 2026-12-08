@@ -1,4 +1,4 @@
-#
+git checkout frontend#
 # Generated file, do not edit.
 #
 
