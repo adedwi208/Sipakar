@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../services/auth_service.dart';
 import '../widgets/centered_content.dart';
 import '../widgets/page_transition.dart';
@@ -22,7 +23,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final Color backgroundColor = const Color(0xFFF5F6FF);
 
   // Fungsi login
-  void login() {
+  // Fungsi login
+  Future<void> login() async {
     String email = emailController.text.trim();
     String password = passwordController.text;
 
@@ -35,11 +37,11 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     // Cek email dan password
-    if (AuthService.login(email, password)) {
-      Navigator.pushReplacement(
-        context,
-        slideRoute(const DashboardScreen()),
-      );
+    final berhasil = await AuthService.login(email, password);
+    if (!mounted) return;
+
+    if (berhasil) {
+      Navigator.pushReplacement(context, slideRoute(const DashboardScreen()));
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Email atau password salah!')),

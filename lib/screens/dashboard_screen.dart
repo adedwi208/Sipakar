@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../services/auth_service.dart';
 import '../widgets/centered_content.dart';
 import '../widgets/page_transition.dart';
@@ -77,7 +78,7 @@ class DashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String nama = AuthService.registeredName ?? 'Siswa';
+    String nama = AuthService.currentUserName ?? 'Siswa';
 
     return Scaffold(
       backgroundColor: backgroundColor,
@@ -108,6 +109,7 @@ class DashboardScreen extends StatelessWidget {
 
                     IconButton(
                       onPressed: () {
+                        AuthService.logout();
                         Navigator.pushReplacement(
                           context,
                           slideRoute(const LoginScreen()),

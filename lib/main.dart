@@ -1,7 +1,16 @@
 import 'package:flutter/material.dart';
+
+import 'database/database_helper.dart';
 import 'screens/login_screen.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // DEBUG SEMENTARA: cek isi database (hapus setelah selesai ngecek)
+  final db = await DatabaseHelper.instance.database;
+  final users = await db.rawQuery('SELECT id, nama, email FROM users');
+  debugPrint('USERS: $users');
+
   runApp(const NextStepApp());
 }
 
