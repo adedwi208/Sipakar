@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
+import '../widgets/centered_content.dart';
+import '../widgets/page_transition.dart';
 import 'register_screen.dart';
+import 'dashboard_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -18,10 +21,12 @@ class _LoginScreenState extends State<LoginScreen> {
   final Color primaryColor = const Color(0xFF3157C8);
   final Color backgroundColor = const Color(0xFFF5F6FF);
 
+  // Fungsi login
   void login() {
     String email = emailController.text.trim();
     String password = passwordController.text;
 
+    // Validasi input
     if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Email dan password harus diisi!')),
@@ -29,10 +34,12 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
+    // Cek email dan password
     if (AuthService.login(email, password)) {
-      ScaffoldMessenger.of(
+      Navigator.pushReplacement(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Login berhasil!')));
+        slideRoute(const DashboardScreen()),
+      );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Email atau password salah!')),
@@ -52,9 +59,9 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       backgroundColor: backgroundColor,
       body: SafeArea(
-        child: Center(
+        child: CenteredContent(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 30),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -62,8 +69,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 Center(
                   child: Column(
                     children: [
-                      Icon(Icons.school, size: 75, color: primaryColor),
-                      const SizedBox(height: 12),
+                      Icon(Icons.school, size: 64, color: primaryColor),
+
+                      const SizedBox(height: 10),
 
                       Text(
                         'NEXTSTEP',
@@ -84,7 +92,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 42),
+                const SizedBox(height: 28),
 
                 // Judul halaman
                 const Text(
@@ -92,14 +100,14 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                 ),
 
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
 
                 const Text(
                   'Silakan masuk untuk menemukan pilihan masa depanmu.',
                   style: TextStyle(fontSize: 14, color: Colors.grey),
                 ),
 
-                const SizedBox(height: 26),
+                const SizedBox(height: 20),
 
                 // Label email
                 const Text(
@@ -122,10 +130,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
                     ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: primaryColor, width: 1.5),
+                    ),
                   ),
                 ),
 
-                const SizedBox(height: 22),
+                const SizedBox(height: 16),
 
                 // Label password
                 const Text(
@@ -160,10 +172,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
                     ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: primaryColor, width: 1.5),
+                    ),
                   ),
                 ),
 
-                const SizedBox(height: 28),
+                const SizedBox(height: 20),
 
                 // Tombol login
                 SizedBox(
@@ -188,37 +204,33 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 26),
+                const SizedBox(height: 14),
 
-                // Teks daftar biasa, bukan button
-                Center(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text(
-                        'Belum punya akun? ',
-                        style: TextStyle(fontSize: 14, color: Colors.black54),
+                // Tombol daftar (outline, full-width supaya selalu terlihat)
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: OutlinedButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        slideRoute(const RegisterScreen()),
+                      );
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: primaryColor,
+                      side: BorderSide(color: primaryColor, width: 1.5),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
-
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const RegisterScreen(),
-                            ),
-                          );
-                        },
-                        child: Text(
-                          'Daftar sekarang',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: primaryColor,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                    ),
+                    child: const Text(
+                      'BELUM PUNYA AKUN? DAFTAR',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ],
