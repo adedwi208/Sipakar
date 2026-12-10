@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
@@ -22,11 +23,19 @@ class DatabaseHelper {
     if (!await File(dbPath).exists()) {
       await Directory(dirname(dbPath)).create(recursive: true);
       final data = await rootBundle.load('assets/database/$_dbName');
-      final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      final bytes = data.buffer.asUint8List(
+        data.offsetInBytes,
+        data.lengthInBytes,
+      );
       await File(dbPath).writeAsBytes(bytes, flush: true);
     }
 
-    return openDatabase(dbPath);
+    return openDatabase(
+      dbPath,
+      onConfigure: (db) async {
+        await db.execute('PRAGMA foreign_keys = ON');
+      },
+    );
   }
 
   // ---- query khusus users (tetap sama) ----
