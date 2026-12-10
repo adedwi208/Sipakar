@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../services/auth_service.dart';
+import '../widgets/centered_content.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -20,7 +22,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final Color primaryColor = const Color(0xFF3157C8);
   final Color backgroundColor = const Color(0xFFF5F6FF);
 
-  void register() {
+  Future<void> register() async {
     String name = nameController.text.trim();
     String email = emailController.text.trim();
     String password = passwordController.text;
@@ -46,7 +48,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
         const SnackBar(content: Text('Konfirmasi password tidak cocok')),
       );
     } else {
-      AuthService.register(name, email, password);
+      final berhasil = await AuthService.register(name, email, password);
+      if (!mounted) return;
+
+      if (!berhasil) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Email sudah terdaftar')));
+        return;
+      }
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Registrasi berhasil! Silakan login.')),
@@ -117,6 +127,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide.none,
             ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: primaryColor, width: 1.5),
+            ),
           ),
         ),
       ],
@@ -128,144 +142,149 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Scaffold(
       backgroundColor: backgroundColor,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 25),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Logo dan nama aplikasi
-              Center(
-                child: Column(
-                  children: [
-                    Icon(Icons.school, size: 70, color: primaryColor),
-                    const SizedBox(height: 10),
-                    Text(
-                      'NEXTSTEP',
-                      style: TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.bold,
-                        color: primaryColor,
+        child: CenteredContent(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Logo dan nama aplikasi
+                Center(
+                  child: Column(
+                    children: [
+                      Icon(Icons.school, size: 64, color: primaryColor),
+                      const SizedBox(height: 10),
+                      Text(
+                        'NEXTSTEP',
+                        style: TextStyle(
+                          fontSize: 30,
+                          fontWeight: FontWeight.bold,
+                          color: primaryColor,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Your Future Starts Here',
+                        style: TextStyle(fontSize: 14, color: Colors.grey),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 28),
+
+                const Text(
+                  'Buat Akun Baru!',
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                ),
+
+                const SizedBox(height: 8),
+
+                const Text(
+                  'Daftarkan dirimu untuk menemukan pilihan masa depanmu.',
+                  style: TextStyle(fontSize: 14, color: Colors.grey),
+                ),
+
+                const SizedBox(height: 20),
+
+                // Input nama lengkap
+                inputField(
+                  'Nama Lengkap',
+                  'Masukkan nama lengkap',
+                  nameController,
+                  Icons.person_outline,
+                ),
+
+                const SizedBox(height: 16),
+
+                // Input email
+                inputField(
+                  'Email',
+                  'Masukkan email',
+                  emailController,
+                  Icons.mail_outline,
+                ),
+
+                const SizedBox(height: 16),
+
+                // Input password
+                inputField(
+                  'Password',
+                  'Masukkan password',
+                  passwordController,
+                  Icons.lock_outline,
+                  passwordType: 1,
+                ),
+
+                const SizedBox(height: 16),
+
+                // Input konfirmasi password
+                inputField(
+                  'Konfirmasi Password',
+                  'Masukkan ulang password',
+                  confirmPasswordController,
+                  Icons.lock_outline,
+                  passwordType: 2,
+                ),
+
+                const SizedBox(height: 22),
+
+                // Tombol registrasi
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: register,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryColor,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Your Future Starts Here',
-                      style: TextStyle(fontSize: 14, color: Colors.grey),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 35),
-
-              const Text(
-                'Buat Akun Baru!',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-              ),
-
-              const SizedBox(height: 10),
-
-              const Text(
-                'Daftarkan dirimu untuk menemukan pilihan masa depanmu.',
-                style: TextStyle(fontSize: 14, color: Colors.grey),
-              ),
-
-              const SizedBox(height: 25),
-
-              // Input nama lengkap
-              inputField(
-                'Nama Lengkap',
-                'Masukkan nama lengkap',
-                nameController,
-                Icons.person_outline,
-              ),
-
-              const SizedBox(height: 20),
-
-              // Input email
-              inputField(
-                'Email',
-                'Masukkan email',
-                emailController,
-                Icons.mail_outline,
-              ),
-
-              const SizedBox(height: 20),
-
-              // Input password
-              inputField(
-                'Password',
-                'Masukkan password',
-                passwordController,
-                Icons.lock_outline,
-                passwordType: 1,
-              ),
-
-              const SizedBox(height: 20),
-
-              // Input konfirmasi password
-              inputField(
-                'Konfirmasi Password',
-                'Masukkan ulang password',
-                confirmPasswordController,
-                Icons.lock_outline,
-                passwordType: 2,
-              ),
-
-              const SizedBox(height: 28),
-
-              // Tombol registrasi
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: register,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primaryColor,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                    child: const Text(
+                      'DAFTAR SEKARANG',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
-                  child: const Text(
-                    'DAFTAR SEKARANG',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
                 ),
-              ),
 
-              const SizedBox(height: 25),
+                const SizedBox(height: 25),
 
-              // Teks login biasa, bukan button
-              Center(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      'Sudah punya akun? ',
-                      style: TextStyle(fontSize: 14, color: Colors.black54),
-                    ),
+                // Teks login biasa, bukan button
+                Center(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text(
+                        'Sudah punya akun? ',
+                        style: TextStyle(fontSize: 14, color: Colors.black54),
+                      ),
 
-                    MouseRegion(
-                      cursor: SystemMouseCursors.click,
-                      child: GestureDetector(
-                        onTap: () {
-                          Navigator.pop(context);
-                        },
-                        child: Text(
-                          'Login',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: primaryColor,
-                            fontWeight: FontWeight.w600,
+                      MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        child: GestureDetector(
+                          onTap: () {
+                            Navigator.pop(context);
+                          },
+                          child: Text(
+                            'Login',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: primaryColor,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
