@@ -1,16 +1,10 @@
 import 'package:flutter/material.dart';
-
-import 'database/database_helper.dart';
 import 'screens/login_screen.dart';
 
-Future<void> main() async {
+void main() {
+  // Database SQLite diakses lewat plugin (sqflite), jadi binding harus
+  // siap sebelum aplikasi jalan.
   WidgetsFlutterBinding.ensureInitialized();
-
-  // DEBUG SEMENTARA: cek isi database (hapus setelah selesai ngecek)
-  final db = await DatabaseHelper.instance.database;
-  final users = await db.rawQuery('SELECT id, nama, email FROM users');
-  debugPrint('USERS: $users');
-
   runApp(const NextStepApp());
 }
 
