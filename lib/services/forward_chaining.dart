@@ -209,17 +209,22 @@ HasilFc jalankanFc(
     diperiksa.add('FC03');
   }
 
-  // FC04: Bekerja dominan + minat rendah -> kampus tidak dipaksakan
-  if (bekerjaDominan && fakta.skorMinat < KonfigFc.minatRendahMaks) {
+  // FC04: Bekerja persen terbesar -> rekomendasi kampus tidak
+  // ditampilkan. Kampus hanya direkomendasikan bila Kuliah atau
+  // Kuliah Sambil Kerja yang terbesar.
+  if (bekerjaDominan) {
+    final minatRendah = fakta.skorMinat < KonfigFc.minatRendahMaks;
     catat('FC04',
-        'Rekomendasi bekerja dahulu + pendampingan guru BK; kampus '
-        'tidak dipaksakan.');
+        minatRendah
+            ? 'Rekomendasi bekerja dahulu + pendampingan guru BK; kampus '
+                'tidak dipaksakan.'
+            : 'Rekomendasi bekerja dahulu; kampus tidak ditampilkan.');
     return HasilFc(
       aturanMenyala: menyala,
       perluDiperiksa: diperiksa,
       kesimpulan: kesimpulan,
       kandidat: const [],
-      status: 'perlu pendampingan guru BK',
+      status: minatRendah ? 'perlu pendampingan guru BK' : 'bekerja dahulu',
     );
   }
 
@@ -229,7 +234,6 @@ HasilFc jalankanFc(
   final kandidat = <KandidatKampus>[];
   for (final kampus in daftarKampus) {
     final belumDiketahui = <String>[
-      if (kampus.programStudi.isEmpty) 'program studi',
       if (kampus.estimasiBiayaSemester == null) 'biaya',
       if (kampus.akreditasi == null) 'akreditasi',
     ];

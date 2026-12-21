@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../models/student_input.dart';
 import '../services/forward_chaining.dart';
 import '../services/fuzzy_sugeno.dart';
-import '../services/kampus_service.dart';
 import '../services/penilaian_service.dart';
 import '../widgets/centered_content.dart';
 import '../widgets/page_transition.dart';
@@ -130,7 +129,7 @@ class ResultScreen extends StatelessWidget {
     }
     if (fc.status == 'kandidat perlu verifikasi data kampus') {
       alasan.add(
-        'Kampus kandidat masih perlu verifikasi data (program studi atau biaya).',
+        'Kampus kandidat masih perlu verifikasi data (biaya atau akreditasi).',
       );
     }
     return alasan;
@@ -712,8 +711,6 @@ class ResultScreen extends StatelessWidget {
                                   color: Colors.grey.shade600,
                                 ),
                               ),
-                              const SizedBox(height: 6),
-                              _ProdiKandidat(kampusId: k.kampusId),
                               if (k.beasiswaBerpotensi.isNotEmpty) ...[
                                 const SizedBox(height: 6),
                                 Wrap(
@@ -891,10 +888,12 @@ class ResultScreen extends StatelessWidget {
                     _kartuRingkasanHasil(terurut),
                     const SizedBox(height: 16),
                     _kartuInsight(alasan),
-                    const SizedBox(height: 16),
-                    _kartuRekomendasiBeasiswa(fc),
-                    const SizedBox(height: 16),
-                    _kartuKampusKandidat(fc),
+                    if (rekomendasiUtama != 'Bekerja') ...[
+                      const SizedBox(height: 16),
+                      _kartuRekomendasiBeasiswa(fc),
+                      const SizedBox(height: 16),
+                      _kartuKampusKandidat(fc),
+                    ],
                     const SizedBox(height: 8),
                   ],
                 ),
@@ -908,118 +907,3 @@ class ResultScreen extends StatelessWidget {
   }
 }
 
-// Prodi yang dibuka kampus kandidat: chip kecil berisi program studi
-// dari database. Dimuat saat kartu ditampilkan. Kalau kampus belum
-// ada data prodinya, tampilkan teks netral (bukan kosong).
-class _ProdiKandidat extends StatefulWidget {
-  const _ProdiKandidat({required this.kampusId});
-
-  final int? kampusId;
-
-  @override
-  State<_ProdiKandidat> createState() => _ProdiKandidatState();
-}
-
-class _ProdiKandidatState extends State<_ProdiKandidat> {
-  List<String> _prodi = [];
-  bool _memuat = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _muatProdi();
-  }
-
-  Future<void> _muatProdi() async {
-    final kampusId = widget.kampusId;
-    if (kampusId == null) {
-      setState(() => _memuat = false);
-      return;
-    }
-    try {
-      final prodi = await KampusService().prodiDiKampus(kampusId);
-      if (!mounted) return;
-      setState(() {
-        _prodi = prodi;
-        _memuat = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _memuat = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_memuat) {
-      return Text(
-        'Memuat prodi...',
-        style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-      );
-    }
-    if (_prodi.isEmpty) {
-      return Text(
-        'Data prodi belum tersedia',
-        style: TextStyle(
-          fontSize: 12,
-          fontStyle: FontStyle.italic,
-          color: Colors.grey.shade600,
-        ),
-      );
-    }
-    final tampil = _prodi.take(4).toList();
-    final sisa = _prodi.length - tampil.length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(Icons.school, size: 14, color: Colors.grey.shade600),
-            const SizedBox(width: 6),
-            const Text(
-              'Prodi yang dibuka',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            ...tampil.map(
-              (nama) => Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEAF1FF),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  nama,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF3157C8),
-                  ),
-                ),
-              ),
-            ),
-            if (sisa > 0)
-              Text(
-                '+$sisa prodi lainnya',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade600,
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
