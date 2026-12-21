@@ -28,7 +28,7 @@ class PenilaianService {
   final DatabaseHelper _helper;
 
   PenilaianService([DatabaseHelper? helper])
-      : _helper = helper ?? DatabaseHelper.instance;
+    : _helper = helper ?? DatabaseHelper.instance;
 
   /// [jawaban] skor Likert 1-5 per pertanyaan_id, idealnya 15 pernyataan.
   /// [pendapatanAsli] rupiah/bulan, [jumlahTanggungan] orang.
@@ -48,10 +48,8 @@ class PenilaianService {
     if (jawaban.isEmpty) {
       throw ArgumentError('Jawaban kuesioner tidak boleh kosong');
     }
-    final skorMinat =
-        jawaban.values.reduce((a, b) => a + b) / jawaban.length;
-    final pendapatanFuzzy =
-        (pendapatanAsli / 1000000).clamp(0, 5).toDouble();
+    final skorMinat = jawaban.values.reduce((a, b) => a + b) / jawaban.length;
+    final pendapatanFuzzy = (pendapatanAsli / 1000000).clamp(0, 5).toDouble();
     final tanggunganFuzzy = jumlahTanggungan.clamp(1, 7).toDouble();
 
     final hasilFuzzy = hitungFuzzy(
@@ -158,7 +156,9 @@ class PenilaianService {
     }
     final beasiswaPerKampus = <int, List<BeasiswaInput>>{};
     for (final r in beasiswaRows) {
-      beasiswaPerKampus.putIfAbsent(r['kampus_id'] as int, () => []).add(
+      beasiswaPerKampus
+          .putIfAbsent(r['kampus_id'] as int, () => [])
+          .add(
             BeasiswaInput(
               id: r['id'] as int,
               namaBeasiswa: r['nama_beasiswa'] as String,

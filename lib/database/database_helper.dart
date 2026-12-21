@@ -55,4 +55,12 @@ class DatabaseHelper {
     );
     return rows.isEmpty ? null : rows.first;
   }
+
+  // ---- query khusus data master ----
+
+  /// Semua program studi, urut nama (untuk tab Program Studi Data Master).
+  Future<List<Map<String, dynamic>>> daftarProgramStudi() async {
+    final db = await database;
+    return db.query('program_studi', orderBy: 'nama_prodi ASC');
+  }
 }
