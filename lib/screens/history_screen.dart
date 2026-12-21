@@ -393,6 +393,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   children: [
                     Text(
                       riwayat.nama,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
@@ -408,11 +410,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           color: primaryColor,
                         ),
                         const SizedBox(width: 4),
-                        Text(
-                          riwayat.tanggal,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey.shade600,
+                        Expanded(
+                          child: Text(
+                            riwayat.tanggal,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
                           ),
                         ),
                       ],
@@ -422,7 +428,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
               const SizedBox(width: 8),
               // Pill status.
-              Container(
+              Flexible(
+                child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 6,
@@ -440,16 +447,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       color: primaryColor,
                     ),
                     const SizedBox(width: 4),
-                    Text(
-                      _labelStatus(riwayat.status),
+                    Flexible(
+                      child: Text(
+                        _labelStatus(riwayat.status),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                         color: primaryColor,
-                        height: 1.2,
+                          height: 1.2,
+                        ),
                       ),
                     ),
                   ],
+                ),
                 ),
               ),
               const SizedBox(width: 2),
