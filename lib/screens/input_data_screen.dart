@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 
 import '../models/student_input.dart';
 import '../services/auth_service.dart';
-import '../services/kampus_service.dart';
 import '../services/penilaian_service.dart';
 import '../widgets/centered_content.dart';
 import '../widgets/page_transition.dart';
@@ -51,36 +50,9 @@ class _InputDataScreenState extends State<InputDataScreen> {
   final nilaiController = TextEditingController();
   final pendapatanController = TextEditingController();
   final tanggunganController = TextEditingController();
-  final jurusanController = TextEditingController();
-  final biayaController = TextEditingController();
 
   final List<int?> jawabanMinat = List<int?>.filled(15, null);
-  String pilihanJadwal = 'reguler';
-  bool bersediaKsk = false;
   bool memproses = false;
-
-  // Daftar prodi dari DB untuk dropdown Jurusan Diminati, supaya user
-  // hanya memilih prodi yang memang ada datanya (dan cocok dengan
-  // pencocokan FC05). Kalau gagal dimuat, _daftarProdi kosong dan
-  // field kembali jadi teks bebas (jurusanController).
-  List<String> _daftarProdi = [];
-  String? _jurusanTerpilih;
-
-  @override
-  void initState() {
-    super.initState();
-    KampusService()
-        .daftarProgramStudi()
-        .then((prodi) {
-          if (!mounted) return;
-          setState(() {
-            _daftarProdi = prodi;
-          });
-        })
-        .catchError((_) {
-          // Biarkan _daftarProdi kosong: field jadi teks bebas.
-        });
-  }
 
   final Color primaryColor = const Color(0xFF3157C8);
   final Color backgroundColor = const Color(0xFFF5F6FF);
@@ -129,18 +101,14 @@ class _InputDataScreenState extends State<InputDataScreen> {
   // Validasi form lalu simpan penilaian lewat PenilaianService backend
   // (satu transaksi: input_penilaian + jawaban_minat + hasil_fuzzy +
   // rekomendasi), kemudian buka layar Hasil dengan HasilPenilaian yang
-  // dikembalikan. Jarak kampus maksimum sudah dihapus dari form, jadi
-  // dikirim null dan jarak tidak lagi jadi syarat lolos penuh FC05.
+  // dikembalikan. Form hanya berisi fakta penilaian; rekomendasi
+  // kampus dan beasiswa ditentukan otomatis oleh perhitungan.
   Future<void> _lihatHasil() async {
     if (memproses) return;
     final nama = AuthService.currentUserName ?? '';
     final nilaiRaport = _parseSkor(nilaiController.text);
     final pendapatanGabungan = _parseRupiah(pendapatanController.text);
     final tanggungan = int.tryParse(tanggunganController.text.trim());
-    // Jurusan dari dropdown kalau ada; kalau daftar prodi gagal dimuat,
-    // pakai teks bebas jurusanController.
-    final jurusan = _jurusanTerpilih ?? jurusanController.text.trim();
-    final biaya = _parseRupiah(biayaController.text);
 
     if (_jumlahTerjawab < 15) {
       _showError('Semua pernyataan kuesioner minat harus dijawab!');
@@ -164,17 +132,7 @@ class _InputDataScreenState extends State<InputDataScreen> {
       return;
     }
 
-    if (jurusan.isEmpty) {
-      _showError('Jurusan/program studi yang diminati harus diisi!');
-      return;
-    }
 
-    if (biaya == null || biaya <= 0) {
-      _showError(
-        'Kemampuan biaya per semester harus diisi dengan angka lebih dari 0!',
-      );
-      return;
-    }
 
     final input = StudentInput(
       nama: nama,
@@ -182,10 +140,6 @@ class _InputDataScreenState extends State<InputDataScreen> {
       nilaiRaport: nilaiRaport,
       pendapatanGabungan: pendapatanGabungan,
       jumlahTanggungan: tanggungan,
-      jurusanDiminati: jurusan,
-      kemampuanBiaya: biaya,
-      pilihanJadwal: pilihanJadwal,
-      bersediaKsk: bersediaKsk,
     );
 
     final usersId = AuthService.currentUserId;
@@ -209,12 +163,7 @@ class _InputDataScreenState extends State<InputDataScreen> {
         nilaiRaport: nilaiRaport,
         pendapatanAsli: pendapatanGabungan.round(),
         jumlahTanggungan: tanggungan,
-        jurusanDiminati: jurusan,
-        jarakMaksKm: null,
-        kemampuanBiaya: biaya.round(),
-        pilihanJadwal: pilihanJadwal,
-        bersediaKsk: bersediaKsk,
-      );
+            );
       if (!mounted) return;
       Navigator.push(
         context,
@@ -237,8 +186,6 @@ class _InputDataScreenState extends State<InputDataScreen> {
     nilaiController.dispose();
     pendapatanController.dispose();
     tanggunganController.dispose();
-    jurusanController.dispose();
-    biayaController.dispose();
     super.dispose();
   }
 
@@ -452,66 +399,6 @@ class _InputDataScreenState extends State<InputDataScreen> {
     );
   }
 
-  // Dropdown Jurusan Diminati: sumbernya tabel program_studi di DB.
-  // Gaya kotaknya disamakan dengan _input (abu-abu muda, radius 12).
-  // Kalau daftar prodi belum/gagal dimuat, kembali jadi teks bebas
-  // (jurusanController) supaya form tetap bisa dipakai.
-  Widget _dropdownJurusan() {
-    if (_daftarProdi.isEmpty) {
-      return _fieldColumn(
-        icon: Icons.school_outlined,
-        label: 'Jurusan Diminati',
-        controller: jurusanController,
-        hint: 'Sistem Informasi',
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _fieldLabel(Icons.school_outlined, 'Jurusan Diminati'),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          value: _jurusanTerpilih,
-          isExpanded: true,
-          decoration: InputDecoration(
-            hintText: 'Pilih jurusan',
-            filled: true,
-            fillColor: fieldColor,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 13,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: primaryColor, width: 1.5),
-            ),
-          ),
-          items: _daftarProdi
-              .map(
-                (prodi) => DropdownMenuItem<String>(
-                  value: prodi,
-                  child: Text(
-                    prodi,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14),
-                  ),
-                ),
-              )
-              .toList(),
-          onChanged: (value) {
-            setState(() {
-              _jurusanTerpilih = value;
-            });
-          },
-        ),
-      ],
-    );
-  }
-
   // Baris data (Kartu A): ikon + label + ":" + nilai read-only.
   // Nama lengkap diambil otomatis dari akun yang login, jadi tidak
   // bisa diubah dari form ini; gayanya disamakan dengan kotak input.
@@ -675,12 +562,7 @@ class _InputDataScreenState extends State<InputDataScreen> {
     );
   }
 
-  // Kontrol segmented 2 pilihan (sesuai mockup: yang dipilih biru penuh).
-  Widget _segmented({
-    required List<String> options,
-    required String selected,
-    required ValueChanged<String> onChanged,
-  }) {
+ {
     return Row(
       children: [
         for (int i = 0; i < options.length; i++) ...[
@@ -925,58 +807,6 @@ class _InputDataScreenState extends State<InputDataScreen> {
                           hint: '3.500.000',
                           keyboardType: TextInputType.number,
                           inputFormatters: [_RupiahTextInputFormatter()],
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    // D. Data Pendukung
-                    _sectionCard(
-                      icon: Icons.description_outlined,
-                      title: 'D. Data Pendukung',
-                      children: [
-                        _dropdownJurusan(),
-                        const SizedBox(height: 14),
-                        _fieldColumn(
-                          icon: Icons.money_outlined,
-                          label: 'Kemampuan Biaya per Semester (Rp)',
-                          controller: biayaController,
-                          hint: '5.000.000',
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [_RupiahTextInputFormatter()],
-                        ),
-                        const SizedBox(height: 14),
-                        _fieldLabel(
-                          Icons.calendar_today_outlined,
-                          'Pilihan Kuliah',
-                        ),
-                        const SizedBox(height: 8),
-                        _segmented(
-                          options: const ['Reguler', 'Fleksibel'],
-                          selected: pilihanJadwal == 'reguler'
-                              ? 'Reguler'
-                              : 'Fleksibel',
-                          onChanged: (label) {
-                            setState(() {
-                              pilihanJadwal = label.toLowerCase();
-                            });
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        _fieldLabel(
-                          Icons.work_outline,
-                          'Kesediaan Kuliah Sambil Kerja',
-                        ),
-                        const SizedBox(height: 8),
-                        _segmented(
-                          options: const ['Ya', 'Tidak'],
-                          selected: bersediaKsk ? 'Ya' : 'Tidak',
-                          onChanged: (label) {
-                            setState(() {
-                              bersediaKsk = label == 'Ya';
-                            });
-                          },
                         ),
                       ],
                     ),

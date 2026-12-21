@@ -15,11 +15,9 @@ import 'dashboard_screen.dart';
 // (PenilaianService) untuk input contoh tersebut — sudah diverifikasi
 // ulang dari rumus fuzzy_sugeno.dart + forward_chaining.dart:
 // 8 aturan aktif, Σα 3,133, Z mentah 65,21 / 32,72 / 81,16.
-// FC untuk input contoh: hanya FC03 yang menyala; tidak ada kampus
-// kandidat (delapan kampus yang punya prodi Sistem Informasi — UI, UB,
-// BINUS, Telkom, Gunadarma, Mercu Buana, UBSI, UNIKOM — biayanya
-// semua di atas kemampuan biaya contoh Rp3.000.000), sehingga
-// statusnya 'perlu pendampingan guru BK'.
+// Contoh statis ini hanya menampilkan persen fuzzy dan kesimpulan
+// FC03; kandidat kampus kosong karena data contoh tidak memuat daftar
+// kampus dari database.
 const _contohBab8 = HasilPenilaian(
   penilaianId: 0,
   hasilFuzzyId: 0,
@@ -38,7 +36,7 @@ const _contohBab8 = HasilPenilaian(
     aturanMenyala: ['FC03'],
     perluDiperiksa: ['FC01', 'FC02'],
     kesimpulan: [
-      'FC03: Prioritaskan kampus dekat dan/atau fleksibel serta bantuan biaya pendidikan.',
+      'FC03: Prioritaskan kampus berbiaya terjangkau dan/atau fleksibel serta bantuan biaya pendidikan.',
     ],
     kandidat: [],
     status: 'perlu pendampingan guru BK',
@@ -47,17 +45,13 @@ const _contohBab8 = HasilPenilaian(
 
 // Data contoh untuk tampilan, dipakai saat membuka Hasil Analisis dari dashboard.
 // Input contoh Bab 8: minat 4,2; nilai 82; pendapatan Rp2.000.000;
-// tanggungan 5; jurusan Sistem Informasi; kemampuan biaya Rp3.000.000.
+// tanggungan 5.
 const sampleStudentInput = StudentInput(
   nama: 'Andi Pratama',
   jawabanMinat: [4, 4, 4, 5, 4, 4, 4, 5, 4, 5, 4, 4, 4, 4, 4],
   nilaiRaport: 82,
   pendapatanGabungan: 2000000,
   jumlahTanggungan: 5,
-  jurusanDiminati: 'Sistem Informasi',
-  kemampuanBiaya: 3000000,
-  pilihanJadwal: 'fleksibel',
-  bersediaKsk: true,
 );
 
 class _HasilBaris {
@@ -742,10 +736,7 @@ class ResultScreen extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              _ProdiKandidat(
-                                kampusId: k.kampusId,
-                                jurusanDiminati: input.jurusanDiminati,
-                              ),
+                              _ProdiKandidat(kampusId: k.kampusId),
                               if (k.beasiswaBerpotensi.isNotEmpty) ...[
                                 const SizedBox(height: 6),
                                 Wrap(
@@ -942,15 +933,13 @@ class ResultScreen extends StatelessWidget {
   }
 }
 
-// Prodi yang dibuka kampus kandidat: chip kecil, prodi yang cocok
-// dengan jurusan pilihan user ditandai dengan latar biru penuh.
-// Dimuat dari DB saat kartu ditampilkan. Kalau kampus belum ada data
-// prodinya, tampilkan teks netral (bukan kosong).
+// Prodi yang dibuka kampus kandidat: chip kecil berisi program studi
+// dari database. Dimuat saat kartu ditampilkan. Kalau kampus belum
+// ada data prodinya, tampilkan teks netral (bukan kosong).
 class _ProdiKandidat extends StatefulWidget {
-  const _ProdiKandidat({required this.kampusId, required this.jurusanDiminati});
+  const _ProdiKandidat({required this.kampusId});
 
   final int? kampusId;
-  final String jurusanDiminati;
 
   @override
   State<_ProdiKandidat> createState() => _ProdiKandidatState();
@@ -985,17 +974,6 @@ class _ProdiKandidatState extends State<_ProdiKandidat> {
     }
   }
 
-  // Pencocokan yang sama seperti FC05 _prodiCocok: normalisasi lalu
-  // cocok kalau sama persis atau saling mengandung.
-  bool _cocok(String nama) {
-    final a = nama.toLowerCase().trim().replaceAll(RegExp(r'\s+'), ' ');
-    final b = widget.jurusanDiminati
-        .toLowerCase()
-        .trim()
-        .replaceAll(RegExp(r'\s+'), ' ');
-    return a == b || a.contains(b) || b.contains(a);
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_memuat) {
@@ -1014,9 +992,7 @@ class _ProdiKandidatState extends State<_ProdiKandidat> {
         ),
       );
     }
-    final cocok = _prodi.where(_cocok).toList();
-    final lainnya = _prodi.where((p) => !_cocok(p)).toList();
-    final tampil = [...cocok, ...lainnya].take(4).toList();
+    final tampil = _prodi.take(4).toList();
     final sisa = _prodi.length - tampil.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1044,9 +1020,7 @@ class _ProdiKandidatState extends State<_ProdiKandidat> {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: _cocok(nama)
-                      ? const Color(0xFF3157C8)
-                      : const Color(0xFFEAF1FF),
+                  color: const Color(0xFFEAF1FF),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -1054,9 +1028,7 @@ class _ProdiKandidatState extends State<_ProdiKandidat> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: _cocok(nama)
-                        ? Colors.white
-                        : const Color(0xFF3157C8),
+                    color: const Color(0xFF3157C8),
                   ),
                 ),
               ),

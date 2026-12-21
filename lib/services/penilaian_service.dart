@@ -38,12 +38,6 @@ class PenilaianService {
     required double nilaiRaport,
     required int pendapatanAsli,
     required int jumlahTanggungan,
-    String? jurusanDiminati,
-    String? domisili,
-    double? jarakMaksKm,
-    int? kemampuanBiaya,
-    String? pilihanJadwal, // 'reguler' / 'fleksibel'
-    bool bersediaKsk = false,
   }) async {
     if (jawaban.isEmpty) {
       throw ArgumentError('Jawaban kuesioner tidak boleh kosong');
@@ -71,12 +65,12 @@ class PenilaianService {
         'pendapatan_fuzzy': pendapatanFuzzy,
         'jumlah_tanggungan_asli': jumlahTanggungan,
         'tanggungan_fuzzy': tanggunganFuzzy,
-        'jurusan_diminati': jurusanDiminati,
-        'domisili': domisili,
-        'jarak_maks_km': jarakMaksKm,
-        'kemampuan_biaya': kemampuanBiaya,
-        'pilihan_jadwal': pilihanJadwal,
-        'bersedia_ksk': bersediaKsk ? 1 : 0,
+        'jurusan_diminati': null,
+        'domisili': null,
+        'jarak_maks_km': null,
+        'kemampuan_biaya': null,
+        'pilihan_jadwal': null,
+        'bersedia_ksk': hasilFuzzy.rekomendasiFuzzy.contains('Kuliah Sambil Kerja') ? 1 : 0,
       });
 
       for (final entry in jawaban.entries) {
@@ -100,10 +94,6 @@ class PenilaianService {
           nilaiRaport: nilaiRaport,
           pendapatanFuzzy: pendapatanFuzzy,
           tanggunganFuzzy: tanggunganFuzzy,
-          jurusanDiminati: jurusanDiminati,
-          jarakMaksKm: jarakMaksKm,
-          kemampuanBiaya: kemampuanBiaya,
-          pilihanJadwal: pilihanJadwal,
         ),
         hasilFuzzy,
         daftarKampus,

@@ -19,10 +19,6 @@ class FaktaSiswa {
   final double nilaiRaport;
   final double pendapatanFuzzy; // juta/bulan, maks 5
   final double tanggunganFuzzy; // 1-7
-  final String? jurusanDiminati;
-  final double? jarakMaksKm;
-  final int? kemampuanBiaya; // rupiah/semester
-  final String? pilihanJadwal; // 'reguler' / 'fleksibel'
   final bool? kemampuanBiayaTerbatas; // menimpa tebakan KonfigFc
 
   const FaktaSiswa({
@@ -30,10 +26,6 @@ class FaktaSiswa {
     required this.nilaiRaport,
     required this.pendapatanFuzzy,
     required this.tanggunganFuzzy,
-    this.jurusanDiminati,
-    this.jarakMaksKm,
-    this.kemampuanBiaya,
-    this.pilihanJadwal,
     this.kemampuanBiayaTerbatas,
   });
 }
@@ -141,23 +133,13 @@ bool _jenisBeasiswaCocok(BeasiswaInput b, List<String> aturanMenyala) {
   return false;
 }
 
-/// true = cocok, false = tidak cocok, null = tidak bisa dinilai.
-bool? _prodiCocok(String? jurusanDiminati, List<String> daftarProdi) {
-  final target = _norm(jurusanDiminati);
-  if (target.isEmpty) return null;
-  for (final prodi in daftarProdi) {
-    final nama = _norm(prodi);
-    if (nama.isNotEmpty &&
-        (nama == target || nama.contains(target) || target.contains(nama))) {
-      return true;
-    }
-  }
-  return false;
-}
-
-bool? _jadwalCocok(String? pilihanJadwal, String? jadwalKampus) {
-  if (pilihanJadwal == null || jadwalKampus == null) return null;
-  return jadwalKampus == 'keduanya' || jadwalKampus == pilihanJadwal;
+/// Jadwal yang sesuai hasil fuzzy: Kuliah Sambil Kerja diarahkan ke
+/// jadwal fleksibel, Kuliah diarahkan ke jadwal reguler. Null berarti
+/// data jadwal kampus belum tersedia.
+bool? _jadwalSesuaiHasil(bool ksk, String? jadwalKampus) {
+  if (jadwalKampus == null) return null;
+  if (jadwalKampus == 'keduanya') return true;
+  return ksk ? jadwalKampus == 'fleksibel' : jadwalKampus == 'reguler';
 }
 
 const Map<String, int> _rankAkreditasi = {
@@ -221,8 +203,8 @@ HasilFc jalankanFc(
           KonfigFc.biayaTerbatasPendapatanMaksJuta);
   if (ksk && terbatas) {
     catat('FC03',
-        'Prioritaskan kampus dekat dan/atau fleksibel serta bantuan '
-        'biaya pendidikan.');
+        'Prioritaskan kampus berbiaya terjangkau dan/atau fleksibel '
+        'serta bantuan biaya pendidikan.');
   } else if (ksk && muPendapatan(fakta.pendapatanFuzzy)[-1]! > 0) {
     diperiksa.add('FC03');
   }
@@ -241,26 +223,15 @@ HasilFc jalankanFc(
     );
   }
 
-  // FC05: prodi sesuai + jarak <= maks + biaya <= kemampuan
+  // FC05: rekomendasi kampus ditentukan otomatis dari hasil fuzzy dan
+  // fakta penilaian, tanpa pilihan jurusan, batas biaya, atau jadwal
+  // dari pengguna. Semua kampus menjadi kandidat, lalu diperingkat.
   final kandidat = <KandidatKampus>[];
   for (final kampus in daftarKampus) {
-    final prodi = _prodiCocok(fakta.jurusanDiminati, kampus.programStudi);
-    final bool? jarakOk =
-        (kampus.jarakKm == null || fakta.jarakMaksKm == null)
-            ? null
-            : kampus.jarakKm! <= fakta.jarakMaksKm!;
-    final bool? biayaOk =
-        (kampus.estimasiBiayaSemester == null || fakta.kemampuanBiaya == null)
-            ? null
-            : kampus.estimasiBiayaSemester! <= fakta.kemampuanBiaya!;
-
-    if (prodi == false || jarakOk == false || biayaOk == false) {
-      continue; // satu syarat FC05 yang diketahui saja sudah gagal
-    }
     final belumDiketahui = <String>[
-      if (prodi == null) 'program studi',
-      if (jarakOk == null) 'jarak',
-      if (biayaOk == null) 'biaya',
+      if (kampus.programStudi.isEmpty) 'program studi',
+      if (kampus.estimasiBiayaSemester == null) 'biaya',
+      if (kampus.akreditasi == null) 'akreditasi',
     ];
     kandidat.add(KandidatKampus(
       kampusId: kampus.id,
@@ -268,7 +239,7 @@ HasilFc jalankanFc(
       jarakKm: kampus.jarakKm,
       estimasiBiayaSemester: kampus.estimasiBiayaSemester,
       akreditasi: kampus.akreditasi,
-      jadwalCocok: _jadwalCocok(fakta.pilihanJadwal, kampus.jadwal),
+      jadwalCocok: _jadwalSesuaiHasil(ksk, kampus.jadwal),
       lolosFc05Penuh: belumDiketahui.isEmpty,
       perluVerifikasi: belumDiketahui,
       // FC06: tempelkan beasiswa yang kategorinya sesuai fakta siswa.
@@ -282,26 +253,35 @@ HasilFc jalankanFc(
     menyala.add('FC06');
   }
 
-  // Perangkingan Bab 9.4: lolos penuh, jadwal sesuai, jarak, biaya,
-  // akreditasi, jumlah beasiswa. Nilai tak diketahui selalu di belakang.
+  // Perangkingan otomatis: bila kondisi ekonomi terbatas, beasiswa
+  // berpotensi dan biaya terendah didahulukan. Bila tidak terbatas,
+  // akreditasi dan beasiswa berpotensi didahulukan, lalu biaya.
+  final ekonomiTerbatas = terbatas ||
+      fakta.pendapatanFuzzy <= KonfigFc.pendapatanRendahMaksJuta ||
+      fakta.tanggunganFuzzy > KonfigFc.tanggunganBanyakMin;
   kandidat.sort((a, b) {
     int cmp<T extends Comparable<T>>(T x, T y) => x.compareTo(y);
+    int rankAkreditasi(KandidatKampus k) =>
+        _rankAkreditasi[_norm(k.akreditasi).toUpperCase()] ?? 3;
     var c = cmp(a.lolosFc05Penuh ? 0 : 1, b.lolosFc05Penuh ? 0 : 1);
     if (c != 0) return c;
     c = cmp((a.jadwalCocok ?? false) ? 0 : 1,
         (b.jadwalCocok ?? false) ? 0 : 1);
     if (c != 0) return c;
-    c = cmp(a.jarakKm ?? double.infinity, b.jarakKm ?? double.infinity);
+    if (ekonomiTerbatas) {
+      c = cmp(-a.beasiswaBerpotensi.length, -b.beasiswaBerpotensi.length);
+      if (c != 0) return c;
+      c = cmp(a.estimasiBiayaSemester ?? 1 << 62,
+          b.estimasiBiayaSemester ?? 1 << 62);
+      if (c != 0) return c;
+      return cmp(rankAkreditasi(a), rankAkreditasi(b));
+    }
+    c = cmp(rankAkreditasi(a), rankAkreditasi(b));
     if (c != 0) return c;
-    c = cmp(a.estimasiBiayaSemester ?? 1 << 62,
+    c = cmp(-a.beasiswaBerpotensi.length, -b.beasiswaBerpotensi.length);
+    if (c != 0) return c;
+    return cmp(a.estimasiBiayaSemester ?? 1 << 62,
         b.estimasiBiayaSemester ?? 1 << 62);
-    if (c != 0) return c;
-    c = cmp(
-      _rankAkreditasi[_norm(a.akreditasi).toUpperCase()] ?? 3,
-      _rankAkreditasi[_norm(b.akreditasi).toUpperCase()] ?? 3,
-    );
-    if (c != 0) return c;
-    return cmp(-a.beasiswaBerpotensi.length, -b.beasiswaBerpotensi.length);
   });
   for (var i = 0; i < kandidat.length; i++) {
     kandidat[i].peringkat = i + 1;
