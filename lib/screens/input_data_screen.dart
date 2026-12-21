@@ -562,38 +562,6 @@ class _InputDataScreenState extends State<InputDataScreen> {
     );
   }
 
- {
-    return Row(
-      children: [
-        for (int i = 0; i < options.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Expanded(
-            child: InkWell(
-              onTap: () => onChanged(options[i]),
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                height: 46,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: options[i] == selected ? primaryColor : fieldColor,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  options[i],
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: options[i] == selected ? Colors.white : darkNavy,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
   // Tombol bawah gradasi biru (sesuai mockup), selalu terlihat.
   Widget _bottomButton() {
     return Container(
