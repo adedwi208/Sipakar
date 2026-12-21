@@ -55,10 +55,9 @@ class _InputDataScreenState extends State<InputDataScreen> {
     'Matematika',
     'IPA',
     'IPS',
-    'Sejarah',
   ];
   final List<TextEditingController> nilaiMapelControllers =
-      List.generate(6, (_) => TextEditingController());
+      List.generate(5, (_) => TextEditingController());
   final pendapatanController = TextEditingController();
   final tanggunganController = TextEditingController();
 
@@ -117,9 +116,9 @@ class _InputDataScreenState extends State<InputDataScreen> {
   String get _teksRataRataNilaiRapor {
     final terisi = _nilaiMapel.whereType<double>().length;
     final rataRata = _rataRataNilaiRapor;
-    if (rataRata == null) return 'Rata-rata nilai rapor: - (0/6 mapel terisi)';
+    if (rataRata == null) return 'Rata-rata nilai rapor: - (0/5 mapel terisi)';
     final teks = rataRata.toStringAsFixed(2).replaceAll('.', ',');
-    return 'Rata-rata nilai rapor: $teks ($terisi/6 mapel terisi)';
+    return 'Rata-rata nilai rapor: $teks ($terisi/5 mapel terisi)';
   }
 
   // Validasi form lalu simpan penilaian lewat PenilaianService backend
@@ -789,14 +788,16 @@ class _InputDataScreenState extends State<InputDataScreen> {
                               ),
                               const SizedBox(width: 12),
                               Expanded(
-                                child: _fieldColumn(
-                                  icon: Icons.menu_book_outlined,
-                                  label: _mapelUmum[i + 1],
-                                  controller: nilaiMapelControllers[i + 1],
-                                  hint: '0-100',
-                                  keyboardType: TextInputType.number,
-                                  onChanged: (_) => setState(() {}),
-                                ),
+                                child: i + 1 < _mapelUmum.length
+                                    ? _fieldColumn(
+                                        icon: Icons.menu_book_outlined,
+                                        label: _mapelUmum[i + 1],
+                                        controller: nilaiMapelControllers[i + 1],
+                                        hint: '0-100',
+                                        keyboardType: TextInputType.number,
+                                        onChanged: (_) => setState(() {}),
+                                      )
+                                    : const SizedBox(),
                               ),
                             ],
                           ),
