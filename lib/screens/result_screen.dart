@@ -8,52 +8,6 @@ import '../widgets/centered_content.dart';
 import '../widgets/page_transition.dart';
 import 'dashboard_screen.dart';
 
-// Data contoh untuk tampilan, dipakai saat membuka Hasil Analisis dari dashboard.
-// Persentase di bawah ini contoh statis dari Bab 8 dokumen rancangan:
-// minat 4,2; nilai 82; pendapatan Rp2.000.000; tanggungan 5.
-// Nilai ini sama persis dengan yang dihasilkan pipeline backend
-// (PenilaianService) untuk input contoh tersebut — sudah diverifikasi
-// ulang dari rumus fuzzy_sugeno.dart + forward_chaining.dart:
-// 8 aturan aktif, Σα 3,133, Z mentah 65,21 / 32,72 / 81,16.
-// Contoh statis ini hanya menampilkan persen fuzzy dan kesimpulan
-// FC03; kandidat kampus kosong karena data contoh tidak memuat daftar
-// kampus dari database.
-const _contohBab8 = HasilPenilaian(
-  penilaianId: 0,
-  hasilFuzzyId: 0,
-  skorMinat: 4.2,
-  hasilFuzzy: HasilFuzzy(
-    zKuliahMentah: 65.21,
-    zBekerjaMentah: 32.72,
-    zKskMentah: 81.16,
-    persenKuliah: 36.41,
-    persenBekerja: 18.27,
-    persenKsk: 45.32,
-    rekomendasiFuzzy: 'Kuliah Sambil Kerja',
-    aturanAktif: [],
-  ),
-  hasilFc: HasilFc(
-    aturanMenyala: ['FC03'],
-    perluDiperiksa: ['FC01', 'FC02'],
-    kesimpulan: [
-      'FC03: Prioritaskan kampus berbiaya terjangkau dan/atau fleksibel serta bantuan biaya pendidikan.',
-    ],
-    kandidat: [],
-    status: 'perlu pendampingan guru BK',
-  ),
-);
-
-// Data contoh untuk tampilan, dipakai saat membuka Hasil Analisis dari dashboard.
-// Input contoh Bab 8: minat 4,2; nilai 82; pendapatan Rp2.000.000;
-// tanggungan 5.
-const sampleStudentInput = StudentInput(
-  nama: 'Andi Pratama',
-  jawabanMinat: [4, 4, 4, 5, 4, 4, 4, 5, 4, 5, 4, 4, 4, 4, 4],
-  nilaiRaport: 82,
-  pendapatanGabungan: 2000000,
-  jumlahTanggungan: 5,
-);
-
 class _HasilBaris {
   final String label;
   final IconData icon;
@@ -72,10 +26,10 @@ class ResultScreen extends StatelessWidget {
   final StudentInput input;
 
   // Hasil penilaian dari PenilaianService backend (fuzzy + FC).
-  // Null kalau dibuka dari dashboard tanpa isi form: dipakai contoh Bab 8.
-  final HasilPenilaian? hasil;
+  // Wajib ada: halaman ini hanya dibuka setelah pengguna mengisi form.
+  final HasilPenilaian hasil;
 
-  const ResultScreen({super.key, required this.input, this.hasil});
+  const ResultScreen({super.key, required this.input, required this.hasil});
 
   final Color primaryColor = const Color(0xFF3157C8);
   final Color backgroundColor = const Color(0xFFF5F6FF);
@@ -882,9 +836,7 @@ class ResultScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Hasil dari backend; kalau dibuka dari dashboard tanpa isi form,
-    // pakai contoh Bab 8 sebagai fallback.
-    final hasilPenilaian = hasil ?? _contohBab8;
+    final hasilPenilaian = hasil;
     final fuzzy = hasilPenilaian.hasilFuzzy;
     final fc = hasilPenilaian.hasilFc;
     final rekomendasiUtama = _rekomendasiUtama(fuzzy);

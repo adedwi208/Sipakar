@@ -9,7 +9,6 @@ import 'campus_screen.dart';
 import 'history_screen.dart';
 import 'input_data_screen.dart';
 import 'login_screen.dart';
-import 'result_screen.dart';
 import 'scholarship_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -453,7 +452,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             'Lihat persentase rekomendasi masa depan.',
                             () => _bukaHalaman(
                               context,
-                              const ResultScreen(input: sampleStudentInput),
+                              _jumlahRiwayat == 0
+                                  ? const InputDataScreen()
+                                  : const HistoryScreen(),
                             ),
                           ),
 
