@@ -44,11 +44,8 @@ class ResultScreen extends StatelessWidget {
 
   // Persen dan rekomendasi berasal dari HasilPenilaian backend
   // (PenilaianService: Fuzzy Sugeno 81 aturan + Forward Chaining
-  // FC01-FC06), bukan contoh statis lagi — kecuali saat dibuka dari
-  // dashboard tanpa isi form, yang memakai contoh Bab 8 di atas.
-  // Untuk input contoh Bab 8 — minat 4,2; nilai 82; pendapatan
-  // Rp2.000.000; tanggungan 5 — hasilnya tetap Kuliah 36,41% /
-  // Bekerja 18,27% / KSK 45,32% → Kuliah Sambil Kerja.
+  // FC01-FC06). Halaman ini hanya menampilkan hasil asli dari form;
+  // tidak ada lagi hasil contoh statis.
   // Perhitungan (fuzzifikasi, aturan aktif, α, z) TIDAK ditampilkan di
   // layar ini, sesuai permintaan KING: hanya hasil akhirnya saja.
   String _formatPersen(double value) {
@@ -139,8 +136,7 @@ class ResultScreen extends StatelessWidget {
     return alasan;
   }
 
-  // Tiga hasil urut dari persen terbesar, untuk Ringkasan Hasil dan
-  // Nilai Alternatif.
+  // Tiga hasil urut dari persen terbesar, untuk Ringkasan Hasil.
   List<_HasilBaris> _hasilTerurut(HasilFuzzy hasil) {
     final baris = <_HasilBaris>[
       _HasilBaris(
@@ -402,8 +398,7 @@ class ResultScreen extends StatelessWidget {
   }
 
   // Satu baris hasil: ikon + nama + bar + persen.
-  // lingkaranIkon true = ikon di dalam lingkaran biru muda (Ringkasan Hasil),
-  // false = ikon polos (Nilai Alternatif).
+  // Ikon ditampilkan di dalam lingkaran biru muda.
   Widget _hasilRow({
     required String label,
     required IconData icon,
@@ -559,44 +554,72 @@ class ResultScreen extends StatelessWidget {
     );
   }
 
-  // Kartu Nilai Alternatif: 3 hasil yang sama, ikon polos.
-  Widget _kartuNilaiAlternatif(List<_HasilBaris> terurut) {
+  // Kartu Rekomendasi Beasiswa: gabungan beasiswa yang berpotensi
+  // diajukan dari semua kampus kandidat, tanpa nama ganda. Beasiswa
+  // tetap juga tampil sebagai label di tiap kampus kandidat.
+  Widget _kartuRekomendasiBeasiswa(HasilFc fc) {
+    final perBeasiswa = <String, List<String>>{};
+    for (final k in fc.kandidat) {
+      for (final b in k.beasiswaBerpotensi) {
+        perBeasiswa.putIfAbsent(b.namaBeasiswa, () => []).add(k.namaKampus);
+      }
+    }
     return _kartu(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _judulSeksi(
             Icons.emoji_events_outlined,
-            'Nilai Alternatif',
+            'Rekomendasi Beasiswa',
             warnaIkon: Colors.amber,
           ),
-          const SizedBox(height: 16),
-          _hasilRow(
-            label: terurut[0].label,
-            icon: terurut[0].icon,
-            persen: terurut[0].persen,
-            persenTeks: _formatPersen(terurut[0].persen),
-            warna: terurut[0].warna,
-            lingkaranIkon: false,
-          ),
-          const SizedBox(height: 16),
-          _hasilRow(
-            label: terurut[1].label,
-            icon: terurut[1].icon,
-            persen: terurut[1].persen,
-            persenTeks: _formatPersen(terurut[1].persen),
-            warna: terurut[1].warna,
-            lingkaranIkon: false,
-          ),
-          const SizedBox(height: 16),
-          _hasilRow(
-            label: terurut[2].label,
-            icon: terurut[2].icon,
-            persen: terurut[2].persen,
-            persenTeks: _formatPersen(terurut[2].persen),
-            warna: terurut[2].warna,
-            lingkaranIkon: false,
-          ),
+          const SizedBox(height: 14),
+          if (perBeasiswa.isEmpty)
+            Text(
+              'Belum ada beasiswa yang berpotensi diajukan dari kampus kandidat hasil ini.',
+              style: TextStyle(fontSize: 14, height: 1.4, color: darkNavy),
+            )
+          else
+            ...perBeasiswa.entries.map(
+              (e) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.workspace_premium_outlined,
+                      size: 22,
+                      color: Color(0xFFF59E0B),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            e.key,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: darkNavy,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Berpotensi diajukan di: ${e.value.join(', ')}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              height: 1.4,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -869,7 +892,7 @@ class ResultScreen extends StatelessWidget {
                     const SizedBox(height: 16),
                     _kartuInsight(alasan),
                     const SizedBox(height: 16),
-                    _kartuNilaiAlternatif(terurut),
+                    _kartuRekomendasiBeasiswa(fc),
                     const SizedBox(height: 16),
                     _kartuKampusKandidat(fc),
                     const SizedBox(height: 8),
