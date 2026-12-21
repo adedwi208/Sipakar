@@ -126,13 +126,13 @@ class PenilaianService {
 
   /// Muat kampus + prodi + beasiswanya dari tabel penghubung.
   Future<List<KampusInput>> _muatKampus(dynamic txn) async {
-    final kampusRows = await txn.query('kampus');
-    final prodiRows = await txn.rawQuery('''
+    final List<Map<String, Object?>> kampusRows = await txn.query('kampus');
+    final List<Map<String, Object?>> prodiRows = await txn.rawQuery('''
       SELECT kp.kampus_id, p.nama_prodi
       FROM kampus_program_studi kp
       JOIN program_studi p ON p.id = kp.prodi_id
     ''');
-    final beasiswaRows = await txn.rawQuery('''
+    final List<Map<String, Object?>> beasiswaRows = await txn.rawQuery('''
       SELECT kb.kampus_id, b.id, b.nama_beasiswa, b.jenis
       FROM kampus_beasiswa kb
       JOIN beasiswa b ON b.id = kb.beasiswa_id
