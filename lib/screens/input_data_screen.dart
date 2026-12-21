@@ -47,7 +47,18 @@ class InputDataScreen extends StatefulWidget {
 }
 
 class _InputDataScreenState extends State<InputDataScreen> {
-  final nilaiController = TextEditingController();
+  // Nilai rapor per mata pelajaran umum; rata-ratanya yang dipakai
+  // sebagai variabel nilai rapor pada perhitungan fuzzy.
+  static const List<String> _mapelUmum = [
+    'Bahasa Indonesia',
+    'Bahasa Inggris',
+    'Matematika',
+    'IPA',
+    'IPS',
+    'Sejarah',
+  ];
+  final List<TextEditingController> nilaiMapelControllers =
+      List.generate(6, (_) => TextEditingController());
   final pendapatanController = TextEditingController();
   final tanggunganController = TextEditingController();
 
@@ -68,10 +79,6 @@ class _InputDataScreenState extends State<InputDataScreen> {
         .trim();
     if (bersih.isEmpty) return null;
     return double.tryParse(bersih);
-  }
-
-  double _parseSkor(String text) {
-    return double.tryParse(text.replaceAll(',', '.').trim()) ?? -1;
   }
 
   void _showError(String message) {
@@ -98,6 +105,23 @@ class _InputDataScreenState extends State<InputDataScreen> {
     return 'Rata-rata skor minat: $teks ($_jumlahTerjawab/15 terjawab)';
   }
 
+  List<double?> get _nilaiMapel =>
+      nilaiMapelControllers.map((c) => double.tryParse(c.text.replaceAll(',', '.').trim())).toList();
+
+  double? get _rataRataNilaiRapor {
+    final nilai = _nilaiMapel.whereType<double>().toList();
+    if (nilai.isEmpty) return null;
+    return nilai.reduce((a, b) => a + b) / nilai.length;
+  }
+
+  String get _teksRataRataNilaiRapor {
+    final terisi = _nilaiMapel.whereType<double>().length;
+    final rataRata = _rataRataNilaiRapor;
+    if (rataRata == null) return 'Rata-rata nilai rapor: - (0/6 mapel terisi)';
+    final teks = rataRata.toStringAsFixed(2).replaceAll('.', ',');
+    return 'Rata-rata nilai rapor: $teks ($terisi/6 mapel terisi)';
+  }
+
   // Validasi form lalu simpan penilaian lewat PenilaianService backend
   // (satu transaksi: input_penilaian + jawaban_minat + hasil_fuzzy +
   // rekomendasi), kemudian buka layar Hasil dengan HasilPenilaian yang
@@ -106,7 +130,8 @@ class _InputDataScreenState extends State<InputDataScreen> {
   Future<void> _lihatHasil() async {
     if (memproses) return;
     final nama = AuthService.currentUserName ?? '';
-    final nilaiRaport = _parseSkor(nilaiController.text);
+    final nilaiMapel = _nilaiMapel;
+    final nilaiRaport = _rataRataNilaiRapor ?? -1;
     final pendapatanGabungan = _parseRupiah(pendapatanController.text);
     final tanggungan = int.tryParse(tanggunganController.text.trim());
 
@@ -115,8 +140,10 @@ class _InputDataScreenState extends State<InputDataScreen> {
       return;
     }
 
-    if (nilaiRaport < 0 || nilaiRaport > 100) {
-      _showError('Nilai raport harus diisi dengan angka 0 sampai 100!');
+    if (nilaiMapel.any((n) => n == null || n < 0 || n > 100)) {
+      _showError(
+        'Semua nilai mata pelajaran umum harus diisi dengan angka 0 sampai 100!',
+      );
       return;
     }
 
@@ -183,7 +210,9 @@ class _InputDataScreenState extends State<InputDataScreen> {
 
   @override
   void dispose() {
-    nilaiController.dispose();
+    for (final controller in nilaiMapelControllers) {
+      controller.dispose();
+    }
     pendapatanController.dispose();
     tanggunganController.dispose();
     super.dispose();
@@ -350,9 +379,11 @@ class _InputDataScreenState extends State<InputDataScreen> {
     String? hint,
     TextInputType keyboardType = TextInputType.text,
     List<TextInputFormatter>? inputFormatters,
+    ValueChanged<String>? onChanged,
   }) {
     return TextField(
       controller: controller,
+      onChanged: onChanged,
       keyboardType: keyboardType,
       inputFormatters: inputFormatters,
       decoration: InputDecoration(
@@ -383,6 +414,7 @@ class _InputDataScreenState extends State<InputDataScreen> {
     String? hint,
     TextInputType keyboardType = TextInputType.text,
     List<TextInputFormatter>? inputFormatters,
+    ValueChanged<String>? onChanged,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -394,6 +426,7 @@ class _InputDataScreenState extends State<InputDataScreen> {
           hint: hint,
           keyboardType: keyboardType,
           inputFormatters: inputFormatters,
+          onChanged: onChanged,
         ),
       ],
     );
@@ -736,28 +769,65 @@ class _InputDataScreenState extends State<InputDataScreen> {
                       icon: Icons.school_outlined,
                       title: 'C. Data Penilaian',
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _fieldColumn(
-                                icon: Icons.bar_chart_outlined,
-                                label: 'Nilai Rapor',
-                                controller: nilaiController,
-                                hint: '89.50',
-                                keyboardType: TextInputType.number,
+                        _fieldLabel(
+                          Icons.bar_chart_outlined,
+                          'Nilai Rapor Mata Pelajaran Umum',
+                        ),
+                        const SizedBox(height: 10),
+                        for (var i = 0; i < _mapelUmum.length; i += 2) ...[
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _fieldColumn(
+                                  icon: Icons.menu_book_outlined,
+                                  label: _mapelUmum[i],
+                                  controller: nilaiMapelControllers[i],
+                                  hint: '0-100',
+                                  keyboardType: TextInputType.number,
+                                  onChanged: (_) => setState(() {}),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _fieldColumn(
-                                icon: Icons.group_outlined,
-                                label: 'Jumlah Tanggungan',
-                                controller: tanggunganController,
-                                hint: '5',
-                                keyboardType: TextInputType.number,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _fieldColumn(
+                                  icon: Icons.menu_book_outlined,
+                                  label: _mapelUmum[i + 1],
+                                  controller: nilaiMapelControllers[i + 1],
+                                  hint: '0-100',
+                                  keyboardType: TextInputType.number,
+                                  onChanged: (_) => setState(() {}),
+                                ),
                               ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: badgeColor,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            _teksRataRataNilaiRapor,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: primaryColor,
                             ),
-                          ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        _fieldColumn(
+                          icon: Icons.group_outlined,
+                          label: 'Jumlah Tanggungan',
+                          controller: tanggunganController,
+                          hint: '5',
+                          keyboardType: TextInputType.number,
                         ),
                         const SizedBox(height: 6),
                         Text(
