@@ -694,7 +694,7 @@ class _InputDataScreenState extends State<InputDataScreen> {
                       trailing: _progressKuesioner(),
                       children: [
                         Text(
-                          'Skala: 1 = Sangat Tidak Setuju, 2 = Tidak Setuju, '
+                          'Nilai: 1 = Sangat Tidak Setuju, 2 = Tidak Setuju, '
                           '3 = Netral, 4 = Setuju, 5 = Sangat Setuju',
                           style: TextStyle(
                             fontSize: 12,
@@ -770,7 +770,7 @@ class _InputDataScreenState extends State<InputDataScreen> {
                       children: [
                         _fieldLabel(
                           Icons.bar_chart_outlined,
-                          'Nilai Rapor Mata Pelajaran Umum',
+                          'Nilai Rapor Semester 5, Mata Pelajaran Umum',
                         ),
                         const SizedBox(height: 10),
                         for (var i = 0; i < _mapelUmum.length; i += 2) ...[

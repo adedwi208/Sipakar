@@ -203,7 +203,7 @@ HasilFc jalankanFc(
           KonfigFc.biayaTerbatasPendapatanMaksJuta);
   if (ksk && terbatas) {
     catat('FC03',
-        'Prioritaskan kampus berbiaya terjangkau dan/atau fleksibel '
+        'Prioritaskan kampus berbiaya terjangkau dan fleksibel '
         'serta bantuan biaya pendidikan.');
   } else if (ksk && muPendapatan(fakta.pendapatanFuzzy)[-1]! > 0) {
     diperiksa.add('FC03');
