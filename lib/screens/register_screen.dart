@@ -166,37 +166,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  // Tombol kembali (lingkaran putih)
-  Widget _backButton() {
-    return Container(
-      width: 48,
-      height: 48,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: () => Navigator.pop(context),
-          child: const Icon(
-            Icons.arrow_back,
-            color: Color(0xFF1B2A52),
-            size: 24,
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -270,7 +239,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Header: tombol kembali di kiri, logo di tengah
+                    // Header: logo di tengah
                     Padding(
                       padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
                       child: Stack(
@@ -324,11 +293,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 ],
                               ),
                             ],
-                          ),
-                          // Tombol kembali di kiri
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: _backButton(),
                           ),
                         ],
                       ),
