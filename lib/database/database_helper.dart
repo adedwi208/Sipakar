@@ -1,8 +1,8 @@
-import 'dart:io';
-
-import 'package:flutter/services.dart';
-import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
+
+import 'database_path_stub.dart'
+    if (dart.library.io) 'database_path_io.dart'
+    if (dart.library.js_interop) 'database_path_web.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._internal();
@@ -17,18 +17,7 @@ class DatabaseHelper {
   }
 
   Future<Database> _initDb() async {
-    final dbPath = join(await getDatabasesPath(), _dbName);
-
-    // Copy dari assets cuma kalau file belum ada di perangkat
-    if (!await File(dbPath).exists()) {
-      await Directory(dirname(dbPath)).create(recursive: true);
-      final data = await rootBundle.load('assets/database/$_dbName');
-      final bytes = data.buffer.asUint8List(
-        data.offsetInBytes,
-        data.lengthInBytes,
-      );
-      await File(dbPath).writeAsBytes(bytes, flush: true);
-    }
+    final dbPath = await prepareDatabasePath(_dbName);
 
     return openDatabase(
       dbPath,

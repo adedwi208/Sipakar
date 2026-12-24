@@ -1,10 +1,17 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
+
 import 'screens/login_screen.dart';
 
 void main() {
   // Database SQLite diakses lewat plugin (sqflite), jadi binding harus
   // siap sebelum aplikasi jalan.
   WidgetsFlutterBinding.ensureInitialized();
+  if (kIsWeb) {
+    databaseFactory = databaseFactoryFfiWeb;
+  }
   runApp(const NextStepApp());
 }
 
