@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../database/database_helper.dart';
 import '../models/beasiswa_model.dart';
 import '../models/kampus_model.dart';
 import '../services/beasiswa_service.dart';
@@ -19,12 +18,9 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
   final Color backgroundColor = const Color(0xFFF5F6FF);
 
   // Data master dari SQLite lokal (backend Ade).
-  // Catatan: DB hanya punya 2 program studi (Teknik Informatika dan
-  // Sistem Informasi) — 6 prodi statis lama dihapus karena tidak ada
-  // di DB. Beasiswa juga tidak punya kolom jenjang, jadi badge di tab
-  // Beasiswa menampilkan jenis (Pemerintah/Swasta).
+  // Beasiswa tidak punya kolom jenjang, jadi badge di tab Beasiswa
+  // menampilkan jenis (Pemerintah/Swasta).
   List<Kampus> _daftarKampus = [];
-  List<Map<String, dynamic>> _daftarProdi = [];
   List<Beasiswa> _daftarBeasiswa = [];
   bool _memuat = true;
   String? _galat;
@@ -39,14 +35,12 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
     try {
       final hasil = await Future.wait([
         KampusService().semuaKampus(),
-        DatabaseHelper.instance.daftarProgramStudi(),
         BeasiswaService().semuaBeasiswa(),
       ]);
       if (!mounted) return;
       setState(() {
         _daftarKampus = hasil[0] as List<Kampus>;
-        _daftarProdi = hasil[1] as List<Map<String, dynamic>>;
-        _daftarBeasiswa = hasil[2] as List<Beasiswa>;
+        _daftarBeasiswa = hasil[1] as List<Beasiswa>;
         _memuat = false;
       });
     } catch (e) {
@@ -212,40 +206,6 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
     );
   }
 
-  Widget _tabProdi(BuildContext context) {
-    if (_daftarProdi.isEmpty) {
-      return const Center(child: Text('Belum ada data program studi.'));
-    }
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        ..._daftarProdi.map(
-          (prodi) => Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _kartu(
-              context: context,
-              isi: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      prodi['nama_prodi'] as String,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  _badgeJenjang((prodi['jenjang'] as String?) ?? '-'),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _tabBeasiswa(BuildContext context) {
     if (_daftarBeasiswa.isEmpty) {
       return const Center(child: Text('Belum ada data beasiswa.'));
@@ -308,7 +268,7 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 2,
       child: Scaffold(
         backgroundColor: backgroundColor,
         appBar: AppBar(
@@ -321,7 +281,6 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
             indicatorColor: Colors.white,
             tabs: [
               Tab(text: 'Kampus'),
-              Tab(text: 'Program Studi'),
               Tab(text: 'Beasiswa'),
             ],
           ),
@@ -343,7 +302,6 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
                     : TabBarView(
                         children: [
                           _tabKampus(context),
-                          _tabProdi(context),
                           _tabBeasiswa(context),
                         ],
                       ),

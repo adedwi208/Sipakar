@@ -45,7 +45,6 @@ class KampusInput {
   final int? estimasiBiayaSemester;
   final String? jadwal; // 'reguler' / 'fleksibel' / 'keduanya'
   final double? jarakKm; // belum ada di schema; boleh null
-  final List<String> programStudi; // hasil join kampus_program_studi
   final List<BeasiswaInput> beasiswa; // hasil join kampus_beasiswa
 
   const KampusInput({
@@ -55,7 +54,6 @@ class KampusInput {
     this.estimasiBiayaSemester,
     this.jadwal,
     this.jarakKm,
-    this.programStudi = const [],
     this.beasiswa = const [],
   });
 }

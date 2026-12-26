@@ -24,6 +24,21 @@ class DatabaseHelper {
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
+      onOpen: (db) async {
+        await db.execute('DROP TABLE IF EXISTS kampus_program_studi');
+        await db.execute('DROP TABLE IF EXISTS program_studi');
+        final kolom = await db.rawQuery(
+          'PRAGMA table_info(input_penilaian)',
+        );
+        final adaJurusanDiminati = kolom.any(
+          (baris) => baris['name'] == 'jurusan_diminati',
+        );
+        if (adaJurusanDiminati) {
+          await db.execute(
+            'ALTER TABLE input_penilaian DROP COLUMN jurusan_diminati',
+          );
+        }
+      },
     );
   }
 
@@ -45,11 +60,4 @@ class DatabaseHelper {
     return rows.isEmpty ? null : rows.first;
   }
 
-  // ---- query khusus data master ----
-
-  /// Semua program studi, urut nama (untuk tab Program Studi Data Master).
-  Future<List<Map<String, dynamic>>> daftarProgramStudi() async {
-    final db = await database;
-    return db.query('program_studi', orderBy: 'nama_prodi ASC');
-  }
 }

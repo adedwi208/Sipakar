@@ -22,8 +22,6 @@ class _CampusScreenState extends State<CampusScreen> {
   // Yogyakarta, Bandung, Malang).
   List<Kampus> _semuaKampus = [];
   List<String> _filterKota = const ['Semua'];
-  // Pemetaan prodi per kampus_id (dimuat sekali, bukan per kartu).
-  Map<int, List<String>> _prodiPerKampus = {};
   bool _memuat = true;
   String? _galat;
 
@@ -41,12 +39,10 @@ class _CampusScreenState extends State<CampusScreen> {
       final service = KampusService();
       final kampus = await service.semuaKampus();
       final kota = await service.daftarKota();
-      final prodi = await service.prodiSemuaKampus();
       if (!mounted) return;
       setState(() {
         _semuaKampus = kampus;
         _filterKota = ['Semua', ...kota];
-        _prodiPerKampus = prodi;
         _memuat = false;
       });
     } catch (e) {
@@ -267,57 +263,6 @@ class _CampusScreenState extends State<CampusScreen> {
     );
   }
 
-  // Prodi yang dibuka kampus: maksimal 3 chip + "+N prodi lainnya".
-  // Kalau kampus belum ada data prodinya di DB, tampilkan teks netral.
-  Widget _prodiChips(Kampus kampus) {
-    final prodi = _prodiPerKampus[kampus.id] ?? const [];
-    if (prodi.isEmpty) {
-      return Text(
-        'Data prodi belum tersedia',
-        style: TextStyle(
-          fontSize: 12,
-          fontStyle: FontStyle.italic,
-          color: Colors.grey.shade600,
-        ),
-      );
-    }
-    final tampil = prodi.take(3).toList();
-    final sisa = prodi.length - tampil.length;
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        ...tampil.map(
-          (nama) => Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFEAF1FF),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              nama,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: primaryColor,
-              ),
-            ),
-          ),
-        ),
-        if (sisa > 0)
-          Text(
-            '+$sisa prodi lainnya',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: Colors.grey.shade600,
-            ),
-          ),
-      ],
-    );
-  }
-
   // Kartu kampus: logo + nama + centang + kota/akreditasi + UKT + Detail.
   // Badge "Rekomendasi Utama" hanya di kartu pertama saat daftar penuh.
   Widget _kampusCard(Kampus kampus, {bool isUtama = false}) {
@@ -473,8 +418,6 @@ class _CampusScreenState extends State<CampusScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    _prodiChips(kampus),
                   ],
                 ),
               ),

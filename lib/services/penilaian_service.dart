@@ -65,7 +65,6 @@ class PenilaianService {
         'pendapatan_fuzzy': pendapatanFuzzy,
         'jumlah_tanggungan_asli': jumlahTanggungan,
         'tanggungan_fuzzy': tanggunganFuzzy,
-        'jurusan_diminati': null,
         'domisili': null,
         'jarak_maks_km': null,
         'kemampuan_biaya': null,
@@ -124,26 +123,15 @@ class PenilaianService {
     return hasil;
   }
 
-  /// Muat kampus + prodi + beasiswanya dari tabel penghubung.
+  /// Muat kampus + beasiswanya dari tabel penghubung.
   Future<List<KampusInput>> _muatKampus(dynamic txn) async {
     final List<Map<String, Object?>> kampusRows = await txn.query('kampus');
-    final List<Map<String, Object?>> prodiRows = await txn.rawQuery('''
-      SELECT kp.kampus_id, p.nama_prodi
-      FROM kampus_program_studi kp
-      JOIN program_studi p ON p.id = kp.prodi_id
-    ''');
     final List<Map<String, Object?>> beasiswaRows = await txn.rawQuery('''
       SELECT kb.kampus_id, b.id, b.nama_beasiswa, b.jenis
       FROM kampus_beasiswa kb
       JOIN beasiswa b ON b.id = kb.beasiswa_id
     ''');
 
-    final prodiPerKampus = <int, List<String>>{};
-    for (final r in prodiRows) {
-      prodiPerKampus
-          .putIfAbsent(r['kampus_id'] as int, () => [])
-          .add(r['nama_prodi'] as String);
-    }
     final beasiswaPerKampus = <int, List<BeasiswaInput>>{};
     for (final r in beasiswaRows) {
       beasiswaPerKampus
@@ -165,7 +153,6 @@ class PenilaianService {
             akreditasi: r['akreditasi'] as String?,
             estimasiBiayaSemester: r['estimasi_biaya_semester'] as int?,
             jadwal: r['jadwal'] as String?,
-            programStudi: prodiPerKampus[r['id'] as int] ?? const [],
             beasiswa: beasiswaPerKampus[r['id'] as int] ?? const [],
           ),
         )
